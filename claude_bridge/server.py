@@ -928,6 +928,13 @@ def build_app(provider: ProviderLike | None = None) -> FastAPI:
                      list(body.keys()), _tool_names,
                      body.get("thinking"), body.get("output_config"), body.get("max_tokens"))
 
+        # Anthropic 400s on thinking.adaptive.block_binding ("Extra inputs are not
+        # permitted"); some clients send it. Drop only that key, keep type/display.
+        _thinking = body.get("thinking")
+        if isinstance(_thinking, dict) and "block_binding" in _thinking:
+            _thinking.pop("block_binding", None)
+            _LOG.warning("[NATIVE-DEBUG] stripped thinking.block_binding -> %s", _thinking)
+
         if isinstance(body.get("messages"), list):
             body["messages"] = _remap_messages_outbound(body["messages"])
         if "tool_choice" in body:
